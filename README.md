@@ -7,7 +7,8 @@ Live: https://perumendibil.github.io/bldc-drive/
 ## Main page
 
 - `index.html`, `site.css`: the page and its motion. The text sections appear once, when they arrive on screen; the two pinned scenes (the motor and the Hall sensors) are driven by the scroll.
-- `page.js`: reveals, charts and the gain bench. It imports the model from `sim.js`.
+- `page.js`: reveals, charts and the gain bench. It imports the model from `sim.js`. On arrival the gain moves up once until the loop is unstable and comes back; any touch or key stops it.
+- `diagram.js`: the block diagram of the drive. It measures the boxes to draw the wires, builds itself once and sends the signal round twice. Blue boxes are my work, grey boxes were given.
 - `motor.js`: the hub motor in 3D (three.js). It is an illustrative drawing: 30 magnets and 3 Hall sensors as in the real motor, the rest not to scale. If WebGL is not available, `assets/motor-open.webp` takes its place.
 - `vendor/three.module.min.js`: three.js r170, MIT licence.
 - `sim.js`: motor and control-loop model with the measured parameters (annex E of the project report). It is the single source of the numbers; `studio/check-model.mjs` checks it.

@@ -1,5 +1,6 @@
 // Page motion and the gain bench. The numbers come from sim.js, the same model as the rest of the project.
 import { digitalCurrentStep } from './sim.js';
+import { runSignal } from './diagram.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, e = document) => e.querySelector(s);
@@ -15,6 +16,7 @@ $('#response .c-motor').setAttribute('d', response(3.36));
 $('#response .c-loop').setAttribute('d', response(1));
 
 /* ---- Gain bench ---- */
+let showGain;
 {
   const T_END = 10e-3, I_REF = 5, I_MIN = -3, I_MAX = 13;
   const KP_LIMIT = 3.956; // Jury criterion on the sampled loop; the text rounds it to "about 3.9"
@@ -44,6 +46,27 @@ $('#response .c-loop').setAttribute('d', response(1));
   kp.addEventListener('input', update);
   presets.forEach(b => b.addEventListener('click', () => { kp.value = b.dataset.kp; update(); }));
   update();
+
+  /* On arrival the gain goes up once until the loop is unstable, and comes back: it shows what the control does.
+     Any touch, key or focus on the bench stops it there, and the reader has the control */
+  const read = $('.read'), DEMO = [[0, 1.06], [2600, 4.5], [3500, 4.5], [4900, 1.06]]; // [ms, Kp]
+  let frame = 0, taken = false;
+  const stop = () => { taken = true; cancelAnimationFrame(frame); read.setAttribute('aria-live', 'polite'); };
+  ['pointerdown', 'keydown', 'focusin'].forEach(e => bench.addEventListener(e, stop));
+  showGain = () => setTimeout(() => {
+    if (taken) return;
+    read.setAttribute('aria-live', 'off'); // a screen reader would read every step
+    let start;
+    const tick = now => {
+      const t = now - (start ??= now), k = DEMO.findIndex(([ms]) => ms > t);
+      if (k < 0) { kp.value = 1.06; update(); stop(); return; }
+      const [t0, a] = DEMO[k - 1], [t1, b] = DEMO[k], f = (t - t0) / (t1 - t0);
+      kp.value = a + (b - a) * f * f * (3 - 2 * f);
+      update();
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }, 1300); // the first curve needs 1.2 s to draw itself
 }
 
 /* ---- Hall scene: 30 alternate magnets and 3 sensors, 120 electrical degrees apart (32 mechanical) ---- */
@@ -55,9 +78,9 @@ $('#response .c-loop').setAttribute('d', response(1));
   };
   let magnets = '<circle r="188" fill="none" stroke="#3a3a3c" stroke-width="20"/>';
   for (let k = 0; k < 30; k++) magnets += `<path d="${arc(152, 176, (k * 12 + .7) * DEG, (k * 12 + 11.3) * DEG)}" fill="${k % 2 ? '#48484a' : '#d1d1d6'}"/>`;
-  $('.turns').innerHTML = magnets + '<path d="M0 -196L-7 -182H7Z" fill="#2997ff"/>';
+  $('.turns').innerHTML = magnets + '<path d="M0 -196L-7 -182H7Z" fill="#f5f5f7"/>';
   $('.still').innerHTML = '<circle r="118" fill="none" stroke="#2c2c2e" stroke-width="2"/>' + SENSORS.map((a, i) =>
-    `<g transform="rotate(${a})"><rect x="124" y="-9" width="20" height="18" rx="4" fill="#2997ff"/></g><text x="${100 * Math.cos(a * DEG)}" y="${100 * Math.sin(a * DEG) + 6}" text-anchor="middle" fill="#a1a1a6" font-size="17" font-weight="600">H${i + 1}</text>`).join('');
+    `<g transform="rotate(${a})"><rect x="124" y="-9" width="20" height="18" rx="4" fill="#e08048"/></g><text x="${100 * Math.cos(a * DEG)}" y="${100 * Math.sin(a * DEG) + 6}" text-anchor="middle" fill="#a1a1a6" font-size="17" font-weight="600">H${i + 1}</text>`).join('');
 
   // A sensor reads high while a light magnet is in front of it: same geometry as the wheel
   const high = (sensor, turn) => Math.floor((((sensor - turn) % 360 + 360) % 360) / 12 + 1e-9) % 2 === 0;
@@ -68,29 +91,53 @@ $('#response .c-loop').setAttribute('d', response(1));
       if (last === undefined) d = `M0 ${v}`; else if (v !== last) d += `H${g}V${v}`;
       last = v;
     }
-    return `<div class="wave"><span>H${i + 1}</span><svg viewBox="0 0 360 40" preserveAspectRatio="none"><path d="${d}H360" stroke="#2997ff"/></svg></div>`;
+    return `<div class="wave"><span>H${i + 1}</span><svg viewBox="0 0 360 40" preserveAspectRatio="none"><path d="${d}H360" stroke="#e08048"/></svg></div>`;
   }).join('');
 }
 
+/* ---- Titles that come out line by line from behind a mask ---- */
+// Split on arrival, not on load: the lines are the ones the reader has at that width.
+// At the end the original text goes back, so it can be copied and it adapts to the window.
+const riseByLines = el => {
+  const original = el.innerHTML, words = [], lines = [];
+  [...el.childNodes].filter(n => n.nodeType === 3).forEach(n => {
+    const f = document.createDocumentFragment();
+    n.data.split(/\s+/).filter(Boolean).forEach(w => { const s = document.createElement('span'); s.textContent = w; words.push(s); f.append(s, ' '); });
+    n.replaceWith(f);
+  });
+  let y = null;
+  words.forEach(s => { if (y === null || Math.abs(s.offsetTop - y) > 4) { lines.push([]); y = s.offsetTop; } lines.at(-1).push(s.textContent); });
+  el.replaceChildren(...lines.map(l => {
+    const mask = document.createElement('span'), line = document.createElement('span');
+    mask.className = 'mask'; line.textContent = l.join(' '); mask.append(line);
+    return mask;
+  }));
+  const runs = $$('.mask>span', el).map((s, i) => s.animate([{ transform: 'translateY(112%)' }, { transform: 'none' }], { duration: 1100, delay: i * 130, easing: 'cubic-bezier(.2,.75,.15,1)', fill: 'backwards' }));
+  Promise.all(runs.map(a => a.finished)).then(() => { el.innerHTML = original; }, () => {});
+};
+
 /* ---- Reveals: each group once, when it arrives ---- */
-$$('[data-group]').forEach(g => $$('[data-piece]', g).forEach((p, i) => p.style.setProperty('--i', Math.min(i, 5))));
+$$('[data-group]').forEach(g => $$('[data-piece],[data-lines]', g).forEach((p, i) => p.style.setProperty('--i', Math.min(i, 5))));
 
 // The huge top margin counts everything above the line as seen:
 // after a jump (menu link, End key) nothing stays hidden.
-const watch = (sel, line) => {
+const watch = (sel, line, then) => {
   const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
+    if (!e.isIntersecting || e.target.classList.contains('seen')) return;
     e.target.classList.add('seen');
     io.unobserve(e.target);
+    if (!still && e.boundingClientRect.bottom > 0) then?.(e.target); // jumped over: it is already in place
   }), { rootMargin: `1000000px 0px -${Math.round(innerHeight * (1 - line / 100))}px 0px` });
   $$(sel).forEach(e => io.observe(e));
 };
-watch('[data-group],[data-image]', 85);
-watch('[data-play]', 76);
+document.fonts.ready.then(() => watch('[data-group]', 85, g => $$('[data-lines]', g).forEach(riseByLines)));
+watch('[data-image]', 85);
+watch('[data-play]', 76, e => { if (e.id === 'step') showGain(); });
+watch('[data-build]', innerWidth <= 900 ? 78 : 66, runSignal);
 
 // What sits at the very end of the page may never reach its line
 addEventListener('scroll', () => {
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) $$('[data-group],[data-image],[data-play]').forEach(e => e.classList.add('seen'));
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) $$('[data-group],[data-image],[data-play],[data-build]').forEach(e => e.classList.add('seen'));
 }, { passive: true });
 
 /* ---- Browsers without animation-timeline: move the paused CSS animations ---- */

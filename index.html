@@ -30,9 +30,9 @@
 <nav class="nav" aria-label="Main">
   <a class="nav-name" href="#top">Peru Mendivil</a>
   <div class="nav-links">
+    <a href="#part">My part</a>
     <a class="wide" href="#boards">Boards</a>
     <a href="#limit">The gain</a>
-    <a href="#part">My part</a>
     <a class="wide" href="#details">Details</a>
     <a href="https://www.linkedin.com/in/perumendivil" rel="me">LinkedIn</a>
   </div>
@@ -64,46 +64,80 @@
       <h2>3 Hall sensors</h2>
       <p>They give the rotor position. There is no encoder.</p>
     </div>
-    <div class="label last" style="--a:.90;--b:1.12">
+    <div class="label last" style="--a:.86;--b:1.12">
       <h2>The motor was given.<br>I measured it and controlled it.</h2>
     </div>
     <p class="hint">Drawing, not to scale</p>
   </div>
 </section>
 
-<!-- 2. Text and figures -->
-<section class="block white">
-  <div class="wrap" data-group>
-    <h2 class="title" data-piece>First measure,<br>then control.</h2>
-    <p class="lead" data-piece>With the rotor locked there is no back-EMF, so a voltage step gives a first-order current response. That gives R and L, and with them I tuned the current loop.</p>
-    <dl class="figures">
-      <div data-piece><dt>Time constant of the motor, measured on the scope</dt><dd>3.36&nbsp;ms</dd></div>
-      <div data-piece><dt>Time constant of the current loop, by design</dt><dd>1&nbsp;ms</dd></div>
-      <div data-piece><dt>Control rate on the STM32</dt><dd>2&nbsp;kHz</dd></div>
-    </dl>
-  </div>
-</section>
-
-<!-- 3. Large photo -->
-<section class="block white no-top" id="boards">
-  <div class="wrap" data-group>
-    <h2 class="title" data-piece>Measurement boards,<br>soldered by hand.</h2>
-    <p class="lead" data-piece>The current board carries the Hall-effect current sensors, resistor voltage dividers and op-amp buffers. To reduce electromagnetic noise I used twisted wiring, minimum loop areas between signal and ground, and a separate ground for each Hall output.</p>
-  </div>
-  <figure class="photo" data-image>
-    <div class="frame"><img src="assets/boards.jpg" width="756" height="570" alt="Perfboards with blue current sensors, op-amps, trimmers and green screw terminals inside the control box"></div>
-    <figcaption>The measurement boards inside the control box on the handlebar.</figcaption>
-  </figure>
-</section>
-
-<!-- 4. Chart that draws itself -->
-<section class="block grey">
-  <div class="wrap" data-group>
-    <h2 class="title" data-piece>From 3.36&nbsp;ms<br>to 1&nbsp;ms.</h2>
-    <p class="lead" data-piece>The motor alone takes 3.36&nbsp;ms to reach 63.2&nbsp;% of the final current. With the current loop closed, 1&nbsp;ms.</p>
+<!-- 2. Who did what: the control loop, built in the order of the signal -->
+<section class="block white" id="part">
+  <div class="wrap head" data-group>
+    <h2 class="title" data-piece>My part<br>of the drive</h2>
+    <div>
+      <p class="lead" data-piece>Team project, five students. The hub motor and the IFX007T inverter were given. I designed and sized the measurement boards and did the control between them on an STM32.</p>
+      <p class="key" data-piece><span class="mine">My work</span><span class="given">Given</span></p>
+    </div>
   </div>
   <div class="wrap">
-    <div class="chart" id="response" data-play role="img" aria-label="Current response to a step during 12 milliseconds. The current loop reaches 63.2 % in 1 ms and the motor alone in 3.36 ms.">
+    <div class="diagram" data-build role="img" aria-label="Block diagram of the drive. The speed reference enters the speed PI, which gives the current reference to the current PI. The current PI drives the IFX007T inverter, and the inverter drives the hub motor. The measurement boards read the motor: the current returns to the current PI through a low-pass filter, and the Hall edges give the speed to the speed PI. My work: both PI controllers, the boards, the filter and the speed estimate. Given: the inverter and the motor.">
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="node n-ref" data-n="ref"><strong>Speed reference</strong></div>
+      <div class="node mine n-spi" data-n="spi"><svg viewBox="0 0 120 48"><path pathLength="1" d="M2 44H18C40 44 44 8 78 6H118"/></svg><strong>Speed PI</strong><span>Feed‑forward, anti‑windup</span></div>
+      <div class="node mine n-cpi" data-n="cpi"><svg viewBox="0 0 120 48"><path pathLength="1" d="M2 44H18C22 14 30 6 52 6H118"/></svg><strong>Current PI</strong><span>Back‑EMF feed‑forward</span></div>
+      <div class="node n-inv" data-n="inv"><svg viewBox="0 0 120 48"><path pathLength="1" d="M2 42H10V6H18V42H34V6H46V42H58V6H74V42H82V6H102V42H106V6H118"/></svg><strong>IFX007T inverter</strong><span>10&nbsp;kHz PWM</span></div>
+      <div class="node n-motor" data-n="motor"><svg class="ring" viewBox="-60 -60 120 120"></svg><strong>Hub motor</strong><span>15 pole pairs</span></div>
+      <div class="node mine n-boards" data-n="boards"><img src="assets/boards.jpg" width="756" height="570" loading="lazy" alt=""><strong>Measurement boards</strong><span>Voltages, phase currents, Hall signals</span></div>
+      <div class="node mine n-filter" data-n="filter"><svg viewBox="0 0 120 48"><path pathLength="1" class="noise"/><path pathLength="1" d="M2 32C30 32 40 20 62 20S96 22 118 14"/></svg><strong>Low-pass filter</strong><span>250&nbsp;rad/s</span></div>
+      <div class="node mine n-speed" data-n="speed"><svg viewBox="0 0 120 48"><path pathLength="1" d="M2 44H22V34H42V24H60V16H78V10H98V6H118"/></svg><strong>Speed estimate</strong><span>At each Hall edge</span></div>
+    </div>
+    <p class="caption">The battery charger is the work of other team members.</p>
+  </div>
+</section>
+
+<!-- 3. The measurement, with the real capture -->
+<section class="block dark" id="measure">
+  <div class="wrap split" data-group>
+    <div>
+      <h2 class="title" data-lines>First measure,<br>then control.</h2>
+      <p class="lead" data-piece>With the rotor locked there is no back-EMF, so a voltage step gives a first-order current response. That gives R and L, and with them I tuned the current loop.</p>
+    </div>
+    <figure data-image>
+      <div class="frame scope"><img src="assets/fig-tau-scope.webp" width="800" height="480" alt="Tektronix capture of the locked-rotor current step with cursors 3.36 ms apart"></div>
+      <figcaption>Oscilloscope capture, 15 Dec 2025: Δt&nbsp;=&nbsp;3.36&nbsp;ms from the step to 63.2&nbsp;%.</figcaption>
+    </figure>
+  </div>
+  <dl class="wrap figures" data-group>
+    <div data-piece><dt>Time constant τ, measured on the scope</dt><dd>3.36&nbsp;ms</dd></div>
+    <div data-piece><dt>Phase resistance, from 0.483&nbsp;V and 1.02&nbsp;A</dt><dd>0.316&nbsp;Ω</dd></div>
+    <div data-piece><dt>Phase inductance, L&nbsp;=&nbsp;R·τ</dt><dd>1.06&nbsp;mH</dd></div>
+  </dl>
+</section>
+
+<!-- 4. The boards: photo at its real size, text beside it -->
+<section class="block white" id="boards">
+  <div class="wrap split photo-first" data-group>
+    <figure data-image>
+      <div class="frame"><img src="assets/boards.jpg" width="756" height="570" alt="Perfboards with blue current sensors, op-amps, trimmers and green screw terminals inside the control box"></div>
+      <figcaption>The measurement boards inside the control box on the handlebar.</figcaption>
+    </figure>
+    <div>
+      <h2 class="title" data-piece>Measurement boards,<br>soldered by hand.</h2>
+      <p class="lead" data-piece>The current board carries the Hall-effect current sensors, resistor voltage dividers and op-amp buffers.</p>
+      <p class="lead" data-piece>To reduce electromagnetic noise I used twisted wiring, minimum loop areas between signal and ground, and a separate ground for each Hall output.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Chart that draws itself -->
+<section class="block grey">
+  <div class="wrap" data-group>
+    <h2 class="title" data-piece>Designed for 1&nbsp;ms.</h2>
+    <p class="lead" data-piece>The motor alone takes 3.36&nbsp;ms to reach 63.2&nbsp;% of the final current. I designed the current loop for 1&nbsp;ms. On the scooter the response is slower, but more stable with the noise in the current measurement.</p>
+  </div>
+  <div class="wrap">
+    <div class="chart" id="response" data-play role="img" aria-label="Current response to a step during 12 milliseconds. Model: the current loop is designed to reach 63.2 % in 1 ms; the motor alone takes 3.36 ms.">
       <svg viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">
         <path class="grid" d="M0 99.6H120M0 36.8H120"/>
         <g class="sweep"><path class="c-motor"/><path class="c-loop"/></g>
@@ -118,11 +152,11 @@
   </div>
 </section>
 
-<!-- 5. Interactive: the limit of the sampling -->
+<!-- 6. Interactive: the limit of the sampling -->
 <section class="block white" id="limit">
-  <div class="wrap" data-group>
+  <div class="wrap middle" data-group>
     <h2 class="title" data-piece>Move the gain.</h2>
-    <p class="lead" data-piece>The control runs every 0.5&nbsp;ms. With that sampling, the current loop overshoots above K<sub>p</sub>&nbsp;≈&nbsp;2 and becomes unstable above K<sub>p</sub>&nbsp;≈&nbsp;3.9. I used K<sub>p</sub>&nbsp;=&nbsp;1.06.</p>
+    <p class="lead" data-piece>The control runs every 0.5&nbsp;ms. With that sampling, the current loop overshoots above K<sub>p</sub>&nbsp;≈&nbsp;2 and becomes unstable above K<sub>p</sub>&nbsp;≈&nbsp;3.9. I&nbsp;used&nbsp;K<sub>p</sub>&nbsp;=&nbsp;1.06.</p>
     <div class="bench" data-piece>
       <div class="controls">
         <div class="kp-row"><label for="kp">Proportional gain K<sub>p</sub></label><output id="kpOut" for="kp">1.06</output></div>
@@ -145,48 +179,23 @@
   </div>
 </section>
 
-<!-- 6. Pinned scene: one turn of the wheel -->
+<!-- 7. Pinned scene: one turn of the wheel -->
 <section class="scene hall" id="hall">
   <div class="pin">
     <div class="hall-text">
-      <h2 aria-label="90 edges per turn"><span class="count" aria-hidden="true"></span> <span aria-hidden="true">edges per turn</span></h2>
+      <h2>90 edges per turn</h2>
       <p>The three Hall sensors give 6 edges per electrical cycle, and there are 15 pole pairs. At each edge the STM32 calculates the speed.</p>
     </div>
     <div class="hall-drawing">
-      <svg class="wheel" viewBox="-200 -200 400 400" aria-hidden="true"><g class="turns"></g><g class="still"></g></svg>
+      <div class="wheel" aria-hidden="true"><svg viewBox="-200 -200 400 400"><g class="turns"></g><g class="still"></g></svg><span class="count"></span></div>
       <div class="waves" aria-hidden="true"></div>
     </div>
   </div>
 </section>
 
-<!-- 7. Cards -->
-<section class="block grey" id="part">
-  <div class="wrap" data-group>
-    <h2 class="title" data-piece>My part of the drive</h2>
-    <div class="cards">
-      <article class="card" data-piece>
-        <h3>Measurement boards</h3>
-        <p>Voltages, phase currents and Hall signals. I designed and sized them.</p>
-        <img src="assets/boards.jpg" width="756" height="570" loading="lazy" alt="Detail of the measurement board">
-      </article>
-      <article class="card" data-piece>
-        <h3>Motor characterisation</h3>
-        <p>R, L, τ, K<sub>em</sub> and damping, from tests on the bench.</p>
-        <img src="assets/fig-tau-scope.webp" width="800" height="480" loading="lazy" alt="Oscilloscope capture of the current step with the cursors 3.36 ms apart">
-      </article>
-      <article class="card" data-piece>
-        <h3>Control on the STM32</h3>
-        <p>Two PI controllers in cascade, one for the current and one for the speed.</p>
-        <img src="assets/fig-current-response.webp" width="1506" height="992" loading="lazy" alt="Simulink: 5 A current step, reference and measured current, with dips at each commutation">
-      </article>
-    </div>
-    <p class="lead given" data-piece>The hub motor and the IFX007T inverter were given. The battery charger is the work of other team members.</p>
-  </div>
-</section>
-
 <!-- 8. The detail an engineer will want to check -->
 <section class="block white" id="details">
-  <div class="wrap" data-group>
+  <div class="wrap aside" data-group>
     <h2 class="title" data-piece>Technical details</h2>
     <div class="folds">
       <details data-piece>
@@ -205,8 +214,7 @@
               <tr><th scope="row">Inertia</th><td>0.02&nbsp;kg·m²</td><td>Wheel, 4 kg, r = 0.1 m; 0.82 with an 80 kg rider</td></tr>
             </tbody>
           </table></div>
-          <div class="pair">
-            <figure><img src="assets/fig-tau-scope.webp" width="800" height="480" loading="lazy" alt="Tektronix capture of the locked-rotor current step with cursors 3.36 ms apart"><figcaption>Oscilloscope capture, 15 Dec 2025: Δt = 3.36 ms from the step to 63.2 %.</figcaption></figure>
+          <div class="one">
             <figure><img src="assets/fig-kem-scope.jpg" width="640" height="480" loading="lazy" alt="Oscilloscope capture of the no-load line back-EMF, 4.8 V amplitude at 24 Hz"><figcaption>Oscilloscope capture, 12 Dec 2025: no-load line back-EMF, 4.8 V amplitude at 24 Hz, for K<sub>em</sub>.</figcaption></figure>
           </div>
         </div>
@@ -266,8 +274,9 @@
 <!-- 9. Closing photo -->
 <section class="block grey closing" id="results">
   <div class="wrap" data-group>
-    <h2 class="title" data-piece>It drives, accelerates and brakes.</h2>
+    <h2 class="title" data-lines>It drives, accelerates and brakes.</h2>
     <p class="lead" data-piece>The drive was tested on the floor, on the finished scooter.</p>
+    <p class="actions" data-piece><a class="button" href="https://www.linkedin.com/in/perumendivil" rel="me">Contact on LinkedIn</a></p>
   </div>
   <div class="wrap"><div class="opens"><img src="assets/scooter.jpg" width="678" height="508" loading="lazy" alt="White scooter with the control box on the handlebar, two batteries at the rear of the deck and the hub motor in the rear wheel"></div></div>
 </section>
@@ -282,6 +291,7 @@
   </div>
 </footer>
 
-<script type="module" src="page.js"></script>
+<!-- If the script cannot load, the page stays complete and still: nothing waits hidden -->
+<script type="module" src="page.js" onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

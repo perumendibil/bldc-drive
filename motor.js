@@ -157,7 +157,7 @@ const resize = () => {
 };
 
 function draw(p, intro) {
-  const open = smooth(p, .06, .27) - smooth(p, .80, .93);
+  const open = smooth(p, .06, .27) - smooth(p, .80, .91);
   const onRotor = smooth(p, .24, .31) - smooth(p, .42, .48), onStator = smooth(p, .42, .48) - smooth(p, .60, .66), onHall = smooth(p, .60, .66) - smooth(p, .78, .83);
   const any = onRotor + onStator + onHall;
 
@@ -177,7 +177,7 @@ function draw(p, intro) {
   // The camera moves closer to the part the text is about
   const z = onRotor * opened.rotor + onStator * opened.stator + onHall * opened.hall;
   const centre = new THREE.Vector3(0, 0, z).applyEuler(motor.rotation);
-  const end = smooth(p, .80, .94);
+  const end = smooth(p, .80, .92);
   const distance = vertical ? mix(10.4, 14.5, open) : mix(mix(7.2, 8.6, end), 9.6, open);
   camera.position.set(centre.x * .75, centre.y * .75, distance - any * (vertical ? 4.2 : 2.6) - onHall * 1.6);
   // The motor makes room for the text: low on the cover and at the end, high with the labels
